@@ -15,7 +15,7 @@ readonly class MergeRequestSummaryNoteFactory
     public function __construct(
         private string $summaryNoteSuccessPattern,
         private string $summaryNoteWarningPattern,
-        private string $summaryNoteProgressPattern,
+        private string $summaryProgressPattern,
         private MarkdownConverterService $markdownConverter,
         private LoggerInterface $logger
     ) {
@@ -32,7 +32,7 @@ readonly class MergeRequestSummaryNoteFactory
         $patterns = [
             [SummaryNoteStatus::Success, $this->summaryNoteSuccessPattern],
             [SummaryNoteStatus::Warning, $this->summaryNoteWarningPattern],
-            [SummaryNoteStatus::Progress, $this->summaryNoteProgressPattern],
+            [SummaryNoteStatus::Progress, $this->summaryProgressPattern],
         ];
         foreach ($patterns as [$patternStatus, $pattern]) {
             $matches = $this->match($pattern, $note->body);
