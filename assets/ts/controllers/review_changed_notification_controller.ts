@@ -30,6 +30,10 @@ export default class extends Controller<HTMLElement> {
             return;
         }
 
+        if (data.eventName === 'summary-note-updated') {
+            return;
+        }
+
         this.element.style.display = 'block';
     }
 }

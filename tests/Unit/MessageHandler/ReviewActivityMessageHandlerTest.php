@@ -8,6 +8,8 @@ use DR\Review\Entity\Review\CodeReviewActivity;
 use DR\Review\Entity\User\User;
 use DR\Review\Message\CodeReviewAwareInterface;
 use DR\Review\Message\Review\ReviewCreated;
+use DR\Review\Message\SummaryNote\SummaryNoteCreated;
+use DR\Review\Message\SummaryNote\SummaryNoteUpdated;
 use DR\Review\MessageHandler\ReviewActivityMessageHandler;
 use DR\Review\Repository\Review\CodeReviewActivityRepository;
 use DR\Review\Repository\Review\CodeReviewRepository;
@@ -59,6 +61,21 @@ class ReviewActivityMessageHandlerTest extends AbstractTestCase
         $this->reviewRepository->expects($this->never())->method('save');
         $this->userRepository->expects($this->never())->method('getActors');
         ($this->messageHandler)($event);
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testInvokeSkipsSummaryNoteEvents(): void
+    {
+        $this->activityProvider->expects($this->never())->method('fromEvent');
+        $this->activityRepository->expects($this->never())->method('save');
+        $this->activityPublisher->expects($this->never())->method('publish');
+        $this->reviewRepository->expects($this->never())->method('save');
+        $this->userRepository->expects($this->never())->method('getActors');
+
+        ($this->messageHandler)(new SummaryNoteCreated(1, 2, 3, 4));
+        ($this->messageHandler)(new SummaryNoteUpdated(1, 2, 3, 4));
     }
 
     /**
