@@ -56,6 +56,7 @@ use DR\Review\Service\Parser\DiffParser;
 use DR\Review\Service\Parser\PrunableDiffParser;
 use DR\Review\Service\RemoteEvent\Gitlab\ApprovedMergeRequestEventHandler;
 use DR\Review\Service\RemoteEvent\Gitlab\NoteEventCreateHandler;
+use DR\Review\Service\RemoteEvent\Gitlab\NoteEventSummaryNoteHandler;
 use DR\Review\Service\RemoteEvent\Gitlab\NoteEventUpdateHandler;
 use DR\Review\Service\RemoteEvent\Gitlab\PushEventHandler;
 use DR\Review\Service\RemoteEvent\RemoteEventHandler;
@@ -105,6 +106,11 @@ return static function (ContainerConfigurator $container): void {
         ->bind('$gitlabReviewerSyncEnabled', '%env(bool:GITLAB_REVIEWER_SYNC)%')
         ->bind('$gitlabSyncMandatory', '%env(bool:GITLAB_SYNC_MANDATORY)%')
         ->bind('$gitlabApiUrl', '%env(GITLAB_API_URL)%')
+        ->bind('$summaryNoteAuthor', '%env(GITLAB_SUMMARY_NOTE_AUTHOR)%')
+        ->bind('$summaryNotePrefix', '%env(GITLAB_SUMMARY_NOTE_PREFIX)%')
+        ->bind('$summaryNoteSuccessPattern', '%env(GITLAB_SUMMARY_NOTE_SUCCESS_PATTERN)%')
+        ->bind('$summaryNoteWarningPattern', '%env(GITLAB_SUMMARY_NOTE_WARNING_PATTERN)%')
+        ->bind('$summaryProgressPattern', '%env(GITLAB_SUMMARY_NOTE_PROGRESS_PATTERN)%')
         ->bind('$applicationName', '%env(APP_NAME)%')
         ->bind('$appAbsoluteUrl', '%env(APP_ABSOLUTE_URL)%')
         ->bind(ProviderInterface::class . ' $collectionProvider', service(CollectionProvider::class));
@@ -230,6 +236,7 @@ return static function (ContainerConfigurator $container): void {
     // Webhook handlers
     $services->set(ApprovedMergeRequestEventHandler::class)->tag('webhook_handler');
     $services->set(PushEventHandler::class)->tag('webhook_handler');
+    $services->set(NoteEventSummaryNoteHandler::class)->tag('webhook_handler', ['priority' => 10]);
     $services->set(NoteEventCreateHandler::class)->tag('webhook_handler');
     $services->set(NoteEventUpdateHandler::class)->tag('webhook_handler');
     $services->set(RemoteEventHandler::class)->arg('$handlers', tagged_iterator('webhook_handler'));
