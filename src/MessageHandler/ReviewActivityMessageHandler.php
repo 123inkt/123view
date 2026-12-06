@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace DR\Review\MessageHandler;
 
 use DR\Review\Message\CodeReviewAwareInterface;
+use DR\Review\Message\SummaryNote\SummaryNoteEventInterface;
 use DR\Review\Repository\Review\CodeReviewActivityRepository;
 use DR\Review\Repository\Review\CodeReviewRepository;
 use DR\Review\Repository\User\UserRepository;
@@ -33,6 +34,12 @@ class ReviewActivityMessageHandler implements LoggerAwareInterface
     #[AsMessageHandler(fromTransport: 'async_messages')]
     public function __invoke(CodeReviewAwareInterface $evt): void
     {
+        if ($evt instanceof SummaryNoteEventInterface) {
+            $this->logger?->info('ReviewActivityHandler: summary note events are not registered as activity: ' . $evt->getName());
+
+            return;
+        }
+
         $activity = $this->activityProvider->fromEvent($evt);
         if ($activity === null) {
             $this->logger?->info('ReviewActivityHandler: no activity for review event: ' . $evt->getName());
