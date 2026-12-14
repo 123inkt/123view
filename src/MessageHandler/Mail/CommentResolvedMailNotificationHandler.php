@@ -32,6 +32,10 @@ class CommentResolvedMailNotificationHandler implements MailNotificationHandlerI
     public function handle(MailNotificationInterface $message): void
     {
         assert($message instanceof CommentResolved);
+        if ($message->sendMail === false) {
+            return;
+        }
+
         $this->logger?->info('MailNotificationMessageHandler: comment resolved: ' . $message->commentId);
 
         $comment = $this->commentRepository->find($message->commentId);

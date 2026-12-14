@@ -99,6 +99,10 @@ class CommentEventMessageFactoryTest extends AbstractTestCase
         static::assertSame('filepath', $event->file);
         static::assertSame(CommentModificationEnum::Gitlab, $event->getModifiedBy());
         static::assertSame('comment-resolved', $event->getName());
+        static::assertTrue($event->sendMail);
+
+        $comment->setSendResolutionMail(false);
+        static::assertFalse($this->factory->createResolved($comment, $user)->sendMail);
     }
 
     public function testCreateUnresolved(): void

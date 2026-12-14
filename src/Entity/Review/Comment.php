@@ -133,6 +133,9 @@ class Comment
     // entity is not persisted
     private CommentModificationEnum $modifiedBy = CommentModificationEnum::Local;
 
+    // Transient event metadata, not persisted.
+    private bool $sendResolutionMail = true;
+
     #[ORM\Column]
     private int $createTimestamp;
 
@@ -268,6 +271,18 @@ class Comment
     public function setModifiedBy(CommentModificationEnum $modifiedBy): Comment
     {
         $this->modifiedBy = $modifiedBy;
+
+        return $this;
+    }
+
+    public function shouldSendResolutionMail(): bool
+    {
+        return $this->sendResolutionMail;
+    }
+
+    public function setSendResolutionMail(bool $sendResolutionMail): self
+    {
+        $this->sendResolutionMail = $sendResolutionMail;
 
         return $this;
     }
