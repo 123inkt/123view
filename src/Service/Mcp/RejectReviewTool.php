@@ -9,8 +9,8 @@ use DR\Review\Exception\Review\CodeReviewNotFoundException;
 use DR\Review\Repository\Mcp\CodeReviewRepository;
 use DR\Review\Service\CodeReview\ChangeReviewerStateService;
 use DR\Utils\Assert;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
 use Symfony\Bundle\SecurityBundle\Security;
 use Throwable;
 

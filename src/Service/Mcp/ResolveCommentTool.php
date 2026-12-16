@@ -6,8 +6,8 @@ namespace DR\Review\Service\Mcp;
 use DR\Review\Exception\Review\CodeReviewNotFoundException;
 use DR\Review\Repository\Mcp\CodeReviewRepository;
 use DR\Review\Service\CodeReview\Comment\ResolveCommentService;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
 use Throwable;
 
 #[McpTool('resolve_comment', 'Resolve a comment in a code review. The reviewId must match the review the comment belongs to.')]
