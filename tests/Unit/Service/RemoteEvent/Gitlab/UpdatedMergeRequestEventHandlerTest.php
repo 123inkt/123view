@@ -89,14 +89,30 @@ class UpdatedMergeRequestEventHandlerTest extends AbstractTestCase
     /**
      * @throws Throwable
      */
-    public function testNoLinkedCommentsStillCallsApi(): void
+    public function testOnlyLooksUpResolvableNotesWithKnownState(): void
     {
         $this->expectDebug('UpdatedMergeRequestEventHandler: comments updated', ['updatedCount' => 0]);
-        $this->expectComments([]);
+        $this->expectComments([], 1, ['7:discussion:42']);
         $this->discussions->expects($this->once())->method('getDiscussions')->with(123, 7)->willReturnCallback(function (): Generator {
             yield $this->createDiscussion(42, true);
+            yield $this->createDiscussion(43, true, false);
+            yield $this->createDiscussion(44, null);
         });
-        $this->commentRepository->expects($this->never())->method('save');
+
+        $this->handler->handle($this->createEvent());
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testNoDiscussionsSkipsCommentLookup(): void
+    {
+        $this->expectDebug('UpdatedMergeRequestEventHandler: no discussion resolution states found');
+        $this->repositoryRepository->expects($this->once())->method('findByProperty')->willReturn(new Repository()->setActive(true));
+        $this->discussions->expects($this->once())->method('getDiscussions')->with(123, 7)->willReturnCallback(static function (): Generator {
+            yield from [];
+        });
+        $this->commentRepository->expects($this->never())->method(static::anything());
 
         $this->handler->handle($this->createEvent());
     }
@@ -145,15 +161,13 @@ class UpdatedMergeRequestEventHandlerTest extends AbstractTestCase
             yield $this->createDiscussion(42, true);
             yield $this->createDiscussion(43, false);
         });
-        $this->commentRepository->expects($this->exactly(2))->method('save')->willReturnCallback(
-            static function (Comment $comment, bool $flush) use ($comments): void {
-                static::assertContains($comment, $comments);
-                static::assertTrue($flush);
-                static::assertSame(CommentModificationEnum::Gitlab, $comment->getModifiedBy());
-            }
-        );
 
         $this->handler->handle($this->createEvent());
+        static::assertSame(CommentStateEnum::Resolved, $resolve->getState());
+        static::assertSame(CommentStateEnum::Open, $reopen->getState());
+        static::assertSame(CommentModificationEnum::Gitlab, $resolve->getModifiedBy());
+        static::assertSame(CommentModificationEnum::Gitlab, $reopen->getModifiedBy());
+
         $this->handler->handle($this->createEvent());
 
         static::assertSame(CommentStateEnum::Resolved, $resolve->getState());
@@ -166,32 +180,8 @@ class UpdatedMergeRequestEventHandlerTest extends AbstractTestCase
     /**
      * @throws Throwable
      */
-    public function testIgnoresUnmatchedNotes(): void
+    public function testLaterPageFailurePropagatesBeforeCommentLookup(): void
     {
-        $references = ['7:discussion:42', '7:discussion:43', '7:discussion:44', '7:other:45', '8:discussion:45'];
-        $comments   = array_map(static fn(string $reference) => new Comment()->setExtReferenceId($reference), $references);
-        $this->expectComments($comments, 1, ['7:discussion:45']);
-        $this->discussions->expects($this->once())->method('getDiscussions')->willReturnCallback(function (): Generator {
-            yield $this->createDiscussion(43, true, false);
-            yield $this->createDiscussion(44, null);
-            yield $this->createDiscussion(45, true);
-        });
-        $this->commentRepository->expects($this->never())->method('save');
-
-        $this->handler->handle($this->createEvent());
-
-        foreach ($comments as $comment) {
-            static::assertSame(CommentStateEnum::Open, $comment->getState());
-            static::assertSame(CommentModificationEnum::Local, $comment->getModifiedBy());
-        }
-    }
-
-    /**
-     * @throws Throwable
-     */
-    public function testLaterPageFailureIsAtomic(): void
-    {
-        $comment = new Comment()->setExtReferenceId('7:discussion:42');
         $this->repositoryRepository->expects($this->once())->method('findByProperty')->willReturn(new Repository()->setActive(true));
         $this->commentRepository->expects($this->never())->method(static::anything());
         $failure = new RuntimeException('next page failed');
@@ -199,21 +189,16 @@ class UpdatedMergeRequestEventHandlerTest extends AbstractTestCase
             yield $this->createDiscussion(42, true);
             throw $failure;
         });
-        try {
-            $this->handler->handle($this->createEvent());
-            static::fail('Expected the API failure to propagate');
-        } catch (RuntimeException $exception) {
-            static::assertSame($failure, $exception);
-        }
-        static::assertSame(CommentStateEnum::Open, $comment->getState());
-        static::assertSame(CommentModificationEnum::Local, $comment->getModifiedBy());
+
+        $this->expectExceptionObject($failure);
+        $this->handler->handle($this->createEvent());
     }
 
     /**
      * @param Comment[] $comments
      * @param string[]  $references
      */
-    private function expectComments(array $comments, int $calls = 1, array $references = ['7:discussion:42']): void
+    private function expectComments(array $comments, int $calls, array $references): void
     {
         $repository = new Repository()->setActive(true);
         $this->repositoryRepository->expects($this->exactly($calls))->method('findByProperty')

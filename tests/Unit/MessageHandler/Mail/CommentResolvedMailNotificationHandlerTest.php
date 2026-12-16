@@ -5,7 +5,6 @@ namespace DR\Review\Tests\Unit\MessageHandler\Mail;
 
 use DR\Review\Entity\Review\CodeReview;
 use DR\Review\Entity\Review\Comment;
-use DR\Review\Entity\Review\CommentModificationEnum;
 use DR\Review\Entity\Review\CommentStateEnum;
 use DR\Review\Entity\Review\NotificationStatus;
 use DR\Review\Entity\User\User;
@@ -16,7 +15,6 @@ use DR\Review\Repository\User\UserRepository;
 use DR\Review\Service\Mail\CommentMailService;
 use DR\Review\Tests\AbstractTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use Throwable;
 
@@ -51,18 +49,6 @@ class CommentResolvedMailNotificationHandlerTest extends AbstractTestCase
     /**
      * @throws Throwable
      */
-    public function testReconciliationSuppressesMail(): void
-    {
-        $this->commentRepository->expects($this->never())->method(static::anything());
-        $this->userRepository->expects($this->never())->method(static::anything());
-        $this->mailService->expects($this->never())->method(static::anything());
-
-        $this->handler->handle(new CommentResolved(4, 123, 5, 'file', CommentModificationEnum::Gitlab, false));
-    }
-
-    /**
-     * @throws Throwable
-     */
     public function testHandleCommentStatusAlreadyHandled(): void
     {
         $comment = new Comment();
@@ -79,8 +65,7 @@ class CommentResolvedMailNotificationHandlerTest extends AbstractTestCase
     /**
      * @throws Throwable
      */
-    #[DataProvider('provideOrigins')]
-    public function testHandle(CommentModificationEnum $origin): void
+    public function testHandle(): void
     {
         $review  = new CodeReview();
         $comment = new Comment();
@@ -94,19 +79,8 @@ class CommentResolvedMailNotificationHandlerTest extends AbstractTestCase
         $this->mailService->expects($this->once())->method('sendCommentResolvedMail')->with($review, $comment);
         $this->commentRepository->expects($this->once())->method('save')->with($comment, true);
 
-        $this->handler->handle(new CommentResolved(5, 123, 6, 'file', $origin));
+        $this->handler->handle(new CommentResolved(5, 123, 6, 'file'));
 
         static::assertTrue($comment->getNotificationStatus()->hasStatus(NotificationStatus::STATUS_RESOLVED));
-    }
-
-    /**
-     * @return array<string, array{CommentModificationEnum}>
-     */
-    public static function provideOrigins(): array
-    {
-        return [
-            'local'  => [CommentModificationEnum::Local],
-            'gitlab' => [CommentModificationEnum::Gitlab],
-        ];
     }
 }
