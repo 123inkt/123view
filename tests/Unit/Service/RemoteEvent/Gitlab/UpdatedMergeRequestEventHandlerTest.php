@@ -1,0 +1,216 @@
+<?php
+declare(strict_types=1);
+
+namespace DR\Review\Tests\Unit\Service\RemoteEvent\Gitlab;
+
+use DR\Review\Doctrine\Type\CodeReviewStateType;
+use DR\Review\Entity\Repository\Repository;
+use DR\Review\Entity\Review\CodeReview;
+use DR\Review\Entity\Review\Comment;
+use DR\Review\Entity\Review\CommentModificationEnum;
+use DR\Review\Entity\Review\CommentStateEnum;
+use DR\Review\Model\Api\Gitlab\Discussion;
+use DR\Review\Model\Api\Gitlab\Note;
+use DR\Review\Model\Api\Gitlab\Project;
+use DR\Review\Model\Webhook\Gitlab\MergeRequestEvent;
+use DR\Review\Model\Webhook\Gitlab\PushEvent;
+use DR\Review\Repository\Config\RepositoryRepository;
+use DR\Review\Repository\Review\CommentRepository;
+use DR\Review\Service\Api\Gitlab\Discussions;
+use DR\Review\Service\RemoteEvent\Gitlab\UpdatedMergeRequestEventHandler;
+use DR\Review\Tests\AbstractTestCase;
+use Generator;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\MockObject\MockObject;
+use RuntimeException;
+use Throwable;
+
+#[CoversClass(UpdatedMergeRequestEventHandler::class)]
+class UpdatedMergeRequestEventHandlerTest extends AbstractTestCase
+{
+    private RepositoryRepository&MockObject $repositoryRepository;
+    private CommentRepository&MockObject    $commentRepository;
+    private Discussions&MockObject          $discussions;
+    private UpdatedMergeRequestEventHandler $handler;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->repositoryRepository = $this->createMock(RepositoryRepository::class);
+        $this->commentRepository    = $this->createMock(CommentRepository::class);
+        $this->discussions          = $this->createMock(Discussions::class);
+        $this->handler              = new UpdatedMergeRequestEventHandler(
+            $this->repositoryRepository,
+            $this->commentRepository,
+            $this->discussions,
+        );
+    }
+
+    public function testSupportsOnlyMergeRequestUpdates(): void
+    {
+        $this->repositoryRepository->expects($this->never())->method(static::anything());
+        $this->commentRepository->expects($this->never())->method(static::anything());
+        $this->discussions->expects($this->never())->method(static::anything());
+
+        $event = $this->createEvent();
+        static::assertTrue($this->handler->supports($event));
+        $event->action = 'approved';
+        static::assertFalse($this->handler->supports($event));
+        static::assertFalse($this->handler->supports(new PushEvent()));
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testUnknownRepository(): void
+    {
+        $this->repositoryRepository->expects($this->once())->method('findByProperty')->with('gitlab-project-id', '123')->willReturn(null);
+        $this->commentRepository->expects($this->never())->method(static::anything());
+        $this->discussions->expects($this->never())->method(static::anything());
+
+        $this->handler->handle($this->createEvent());
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testInactiveRepository(): void
+    {
+        $this->repositoryRepository->expects($this->once())->method('findByProperty')->willReturn(new Repository()->setActive(false));
+        $this->commentRepository->expects($this->never())->method(static::anything());
+        $this->discussions->expects($this->never())->method(static::anything());
+
+        $this->handler->handle($this->createEvent());
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testFiltersNotesBeforeLookup(): void
+    {
+        $this->expectComments([], 1, ['7:discussion:42']);
+        $this->discussions->expects($this->once())->method('getDiscussions')->with(123, 7)->willReturnCallback(function (): Generator {
+            yield $this->createDiscussion(42, true);
+            yield $this->createDiscussion(43, true, false);
+            yield $this->createDiscussion(44, null);
+        });
+
+        $this->handler->handle($this->createEvent());
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testNoDiscussionsSkipsCommentLookup(): void
+    {
+        $this->repositoryRepository->expects($this->once())->method('findByProperty')->willReturn(new Repository()->setActive(true));
+        $this->discussions->expects($this->once())->method('getDiscussions')->with(123, 7)->willReturnCallback(static function (): Generator {
+            yield from [];
+        });
+        $this->commentRepository->expects($this->never())->method(static::anything());
+
+        $this->handler->handle($this->createEvent());
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testNoResolutionStatesSkipsCommentLookup(): void
+    {
+        $this->repositoryRepository->expects($this->once())->method('findByProperty')->willReturn(new Repository()->setActive(true));
+        $this->discussions->expects($this->once())->method('getDiscussions')->with(123, 7)->willReturnCallback(function (): Generator {
+            yield $this->createDiscussion(42, true, false);
+            yield $this->createDiscussion(43, null);
+        });
+        $this->commentRepository->expects($this->never())->method(static::anything());
+
+        $this->handler->handle($this->createEvent());
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testReconcilesAndDeduplicates(): void
+    {
+        $openReview   = new CodeReview()->setState(CodeReviewStateType::OPEN);
+        $closedReview = new CodeReview()->setState(CodeReviewStateType::CLOSED);
+        $resolve      = new Comment()->setExtReferenceId('7:discussion:42')->setMessage('local text')->setReview($closedReview);
+        $reopen       = new Comment()->setExtReferenceId('7:discussion:43')->setState(CommentStateEnum::Resolved)->setReview($openReview);
+        $comments     = [$resolve, $reopen];
+        $this->expectComments($comments, 2, ['7:discussion:42', '7:discussion:43']);
+        $this->discussions->expects($this->exactly(2))->method('getDiscussions')->with(123, 7)->willReturnCallback(function (): Generator {
+            yield $this->createDiscussion(42, true);
+            yield $this->createDiscussion(43, false);
+        });
+
+        $this->handler->handle($this->createEvent());
+        static::assertSame(CommentStateEnum::Resolved, $resolve->getState());
+        static::assertSame(CommentStateEnum::Open, $reopen->getState());
+        static::assertSame(CommentModificationEnum::Gitlab, $resolve->getModifiedBy());
+        static::assertSame(CommentModificationEnum::Gitlab, $reopen->getModifiedBy());
+
+        $resolve->setModifiedBy(CommentModificationEnum::Local);
+        $this->handler->handle($this->createEvent());
+
+        static::assertSame(CommentModificationEnum::Local, $resolve->getModifiedBy());
+        static::assertSame(CommentStateEnum::Resolved, $resolve->getState());
+        static::assertSame(CommentStateEnum::Open, $reopen->getState());
+        static::assertSame('local text', $resolve->getMessage());
+        static::assertSame(CodeReviewStateType::CLOSED, $closedReview->getState());
+        static::assertSame(CodeReviewStateType::OPEN, $openReview->getState());
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testLaterPageFailureSkipsLookup(): void
+    {
+        $this->repositoryRepository->expects($this->once())->method('findByProperty')->willReturn(new Repository()->setActive(true));
+        $this->commentRepository->expects($this->never())->method(static::anything());
+        $failure = new RuntimeException('next page failed');
+        $this->discussions->expects($this->once())->method('getDiscussions')->willReturnCallback(function () use ($failure): Generator {
+            yield $this->createDiscussion(42, true);
+            throw $failure;
+        });
+
+        $this->expectExceptionObject($failure);
+        $this->handler->handle($this->createEvent());
+    }
+
+    /**
+     * @param Comment[] $comments
+     * @param string[]  $references
+     */
+    private function expectComments(array $comments, int $calls, array $references): void
+    {
+        $repository = new Repository()->setActive(true);
+        $this->repositoryRepository->expects($this->exactly($calls))->method('findByProperty')
+            ->with('gitlab-project-id', '123')->willReturn($repository);
+        $this->commentRepository->expects($this->exactly($calls))->method('findBy')
+            ->with(['extReferenceId' => $references])->willReturn($comments);
+    }
+
+    private function createDiscussion(int $id, ?bool $resolved, bool $resolvable = true): Discussion
+    {
+        $note             = new Note();
+        $note->id         = $id;
+        $note->resolvable = $resolvable;
+        $note->resolved   = $resolved;
+        $discussion       = new Discussion();
+        $discussion->id   = 'discussion';
+        $discussion->addNote($note);
+
+        return $discussion;
+    }
+
+    private function createEvent(): MergeRequestEvent
+    {
+        $event              = new MergeRequestEvent();
+        $event->project     = new Project();
+        $event->project->id = 123;
+        $event->iid         = 7;
+        $event->action      = 'update';
+
+        return $event;
+    }
+}

@@ -18,7 +18,7 @@ return static function (ContainerConfigurator $containerConfigurator): void {
     $services->set(User::class)->public();
     $services->get(CodeReviewDiffService::class)->public();
     $services->get(CodeReviewRevisionService::class)->public();
-    $services->set(RemoteEventHandler::class)->public();
+    $services->get(RemoteEventHandler::class)->public();
 
     $services->load('DR\\Review\\Tests\\DataFixtures\\Test\\', '../tests/DataFixtures/Test/*')->tag('doctrine.fixture.orm');
 };

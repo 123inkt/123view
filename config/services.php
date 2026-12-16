@@ -58,6 +58,7 @@ use DR\Review\Service\RemoteEvent\Gitlab\ApprovedMergeRequestEventHandler;
 use DR\Review\Service\RemoteEvent\Gitlab\NoteEventCreateHandler;
 use DR\Review\Service\RemoteEvent\Gitlab\NoteEventUpdateHandler;
 use DR\Review\Service\RemoteEvent\Gitlab\PushEventHandler;
+use DR\Review\Service\RemoteEvent\Gitlab\UpdatedMergeRequestEventHandler;
 use DR\Review\Service\RemoteEvent\RemoteEventHandler;
 use DR\Review\Service\Report\CodeInspection\CodeInspectionIssueParserProvider;
 use DR\Review\Service\Report\CodeInspection\Parser\CheckStyleIssueParser;
@@ -229,6 +230,7 @@ return static function (ContainerConfigurator $container): void {
 
     // Webhook handlers
     $services->set(ApprovedMergeRequestEventHandler::class)->tag('webhook_handler');
+    $services->set(UpdatedMergeRequestEventHandler::class)->tag('webhook_handler');
     $services->set(PushEventHandler::class)->tag('webhook_handler');
     $services->set(NoteEventCreateHandler::class)->tag('webhook_handler');
     $services->set(NoteEventUpdateHandler::class)->tag('webhook_handler');

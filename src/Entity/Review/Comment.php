@@ -90,13 +90,13 @@ use Symfony\Component\Serializer\Normalizer\AbstractNormalizer;
     processor                   : UpdateCommentProcessor::class,
 )]
 #[Delete(
-    uriTemplate: '/comments/{id}',
+    uriTemplate : '/comments/{id}',
     requirements: ['id' => '\\d+'],
-    status: 204,
-    security: 'is_granted("' . Roles::ROLE_USER . '") and is_granted("' . CommentVoter::DELETE . '", object)',
-    output: false,
-    read: true,
-    processor: DeleteCommentProcessor::class,
+    status      : 204,
+    security    : 'is_granted("' . Roles::ROLE_USER . '") and is_granted("' . CommentVoter::DELETE . '", object)',
+    output      : false,
+    read        : true,
+    processor   : DeleteCommentProcessor::class,
 )]
 #[ORM\Entity(repositoryClass: CommentRepository::class)]
 #[ORM\Index(name: 'IDX_REVIEW_ID_FILE_PATH', columns: ['review_id', 'file_path'])]
