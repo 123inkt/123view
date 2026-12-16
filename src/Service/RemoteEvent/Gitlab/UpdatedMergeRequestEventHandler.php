@@ -58,13 +58,8 @@ class UpdatedMergeRequestEventHandler implements RemoteEventHandlerInterface
                 continue;
             }
 
-            $sendMail = $comment->shouldSendResolutionMail();
-            $comment->setState($state)->setModifiedBy(CommentModificationEnum::Gitlab)->setSendResolutionMail(false);
-            try {
-                $this->commentRepository->save($comment, true);
-            } finally {
-                $comment->setSendResolutionMail($sendMail);
-            }
+            $comment->setState($state)->setModifiedBy(CommentModificationEnum::Gitlab);
+            $this->commentRepository->save($comment, true);
         }
     }
 
@@ -78,7 +73,7 @@ class UpdatedMergeRequestEventHandler implements RemoteEventHandlerInterface
         foreach ($this->discussions->getDiscussions($projectId, $mergeRequestIId) as $discussion) {
             foreach ($discussion->getNotes() as $note) {
                 if ($note->resolvable && $note->resolved !== null) {
-                    $referenceId = sprintf('%d:%s:%d', $mergeRequestIId, $discussion->id, $note->id);
+                    $referenceId          = sprintf('%d:%s:%d', $mergeRequestIId, $discussion->id, $note->id);
                     $states[$referenceId] = $note->resolved ? CommentStateEnum::Resolved : CommentStateEnum::Open;
                 }
             }

@@ -17,7 +17,6 @@ class CommentResolved implements AsyncMessageInterface, MailNotificationInterfac
         public readonly int $resolveByUserId,
         public readonly string $file,
         public readonly CommentModificationEnum $modifiedBy = CommentModificationEnum::Local,
-        public readonly bool $sendMail = true,
     ) {
     }
 

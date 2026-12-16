@@ -59,8 +59,7 @@ class CommentEventMessageFactory
             $comment->getId(),
             $user->getId(),
             $comment->getFilePath(),
-            $comment->getModifiedBy(),
-            $comment->shouldSendResolutionMail(),
+            $comment->getModifiedBy()
         );
     }
 
