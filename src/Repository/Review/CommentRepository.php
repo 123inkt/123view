@@ -6,7 +6,6 @@ namespace DR\Review\Repository\Review;
 use Doctrine\ORM\Tools\Pagination\Paginator;
 use Doctrine\Persistence\ManagerRegistry;
 use DR\Review\Doctrine\EntityRepository\ServiceEntityRepository;
-use DR\Review\Entity\Repository\Repository;
 use DR\Review\Entity\Review\CodeReview;
 use DR\Review\Entity\Review\Comment;
 use DR\Review\Entity\Review\CommentTypeEnum;
@@ -45,24 +44,6 @@ class CommentRepository extends ServiceEntityRepository
         $result = $qb->getQuery()->getResult();
 
         return $result;
-    }
-
-    /**
-     * @return Comment[]
-     */
-    public function findByMergeRequest(Repository $repository, int $mergeRequestIId): array
-    {
-        /** @var Comment[] $comments */
-        $comments = $this->createQueryBuilder('c')
-            ->innerJoin('c.review', 'r')
-            ->where('r.repository = :repository')
-            ->andWhere('c.extReferenceId LIKE :reference')
-            ->setParameter('repository', $repository)
-            ->setParameter('reference', $mergeRequestIId . ':%')
-            ->getQuery()
-            ->getResult();
-
-        return $comments;
     }
 
     /**

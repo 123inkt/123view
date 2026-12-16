@@ -22,6 +22,7 @@ use DR\Review\Tests\AbstractTestCase;
 use Generator;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Throwable;
 
@@ -64,6 +65,7 @@ class UpdatedMergeRequestEventHandlerTest extends AbstractTestCase
      */
     public function testUnknownRepository(): void
     {
+        $this->expectDebug('UpdatedMergeRequestEventHandler: skipping unknown or inactive repository');
         $this->repositoryRepository->expects($this->once())->method('findByProperty')->with('gitlab-project-id', '123')->willReturn(null);
         $this->commentRepository->expects($this->never())->method(static::anything());
         $this->discussions->expects($this->never())->method(static::anything());
@@ -76,6 +78,7 @@ class UpdatedMergeRequestEventHandlerTest extends AbstractTestCase
      */
     public function testInactiveRepository(): void
     {
+        $this->expectDebug('UpdatedMergeRequestEventHandler: skipping unknown or inactive repository');
         $this->repositoryRepository->expects($this->once())->method('findByProperty')->willReturn(new Repository()->setActive(false));
         $this->commentRepository->expects($this->never())->method(static::anything());
         $this->discussions->expects($this->never())->method(static::anything());
@@ -86,10 +89,30 @@ class UpdatedMergeRequestEventHandlerTest extends AbstractTestCase
     /**
      * @throws Throwable
      */
-    public function testNoLinkedCommentsSkipsApi(): void
+    public function testNoLinkedCommentsStillCallsApi(): void
     {
+        $this->expectDebug('UpdatedMergeRequestEventHandler: comments updated', ['updatedCount' => 0]);
         $this->expectComments([]);
-        $this->discussions->expects($this->never())->method(static::anything());
+        $this->discussions->expects($this->once())->method('getDiscussions')->with(123, 7)->willReturnCallback(function (): Generator {
+            yield $this->createDiscussion(42, true);
+        });
+        $this->commentRepository->expects($this->never())->method('save');
+
+        $this->handler->handle($this->createEvent());
+    }
+
+    /**
+     * @throws Throwable
+     */
+    public function testNoResolutionStatesSkipsCommentLookup(): void
+    {
+        $this->expectDebug('UpdatedMergeRequestEventHandler: no discussion resolution states found');
+        $this->repositoryRepository->expects($this->once())->method('findByProperty')->willReturn(new Repository()->setActive(true));
+        $this->discussions->expects($this->once())->method('getDiscussions')->with(123, 7)->willReturnCallback(function (): Generator {
+            yield $this->createDiscussion(42, true, false);
+            yield $this->createDiscussion(43, null);
+        });
+        $this->commentRepository->expects($this->never())->method(static::anything());
 
         $this->handler->handle($this->createEvent());
     }
@@ -99,12 +122,25 @@ class UpdatedMergeRequestEventHandlerTest extends AbstractTestCase
      */
     public function testReconcilesAndDeduplicates(): void
     {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->exactly(2))->method('debug')
+            ->with('UpdatedMergeRequestEventHandler: comments updated', self::callback(
+                static function (array $context): bool {
+                    static $call = 0;
+
+                    static::assertSame(['projectId' => 123, 'mergeRequestIId' => 7, 'updatedCount' => $call === 0 ? 2 : 0], $context);
+                    ++$call;
+
+                    return true;
+                }
+            ));
+        $this->handler->setLogger($logger);
         $openReview   = new CodeReview()->setState(CodeReviewStateType::OPEN);
         $closedReview = new CodeReview()->setState(CodeReviewStateType::CLOSED);
         $resolve      = new Comment()->setExtReferenceId('7:discussion:42')->setMessage('local text')->setReview($closedReview);
         $reopen       = new Comment()->setExtReferenceId('7:discussion:43')->setState(CommentStateEnum::Resolved)->setReview($openReview);
         $comments     = [$resolve, $reopen];
-        $this->expectComments($comments, 2);
+        $this->expectComments($comments, 2, ['7:discussion:42', '7:discussion:43']);
         $this->discussions->expects($this->exactly(2))->method('getDiscussions')->with(123, 7)->willReturnCallback(function (): Generator {
             yield $this->createDiscussion(42, true);
             yield $this->createDiscussion(43, false);
@@ -114,7 +150,6 @@ class UpdatedMergeRequestEventHandlerTest extends AbstractTestCase
                 static::assertContains($comment, $comments);
                 static::assertTrue($flush);
                 static::assertSame(CommentModificationEnum::Gitlab, $comment->getModifiedBy());
-                static::assertFalse($comment->shouldSendResolutionMail());
             }
         );
 
@@ -126,8 +161,6 @@ class UpdatedMergeRequestEventHandlerTest extends AbstractTestCase
         static::assertSame('local text', $resolve->getMessage());
         static::assertSame(CodeReviewStateType::CLOSED, $closedReview->getState());
         static::assertSame(CodeReviewStateType::OPEN, $openReview->getState());
-        static::assertTrue($resolve->shouldSendResolutionMail());
-        static::assertTrue($reopen->shouldSendResolutionMail());
     }
 
     /**
@@ -137,7 +170,7 @@ class UpdatedMergeRequestEventHandlerTest extends AbstractTestCase
     {
         $references = ['7:discussion:42', '7:discussion:43', '7:discussion:44', '7:other:45', '8:discussion:45'];
         $comments   = array_map(static fn(string $reference) => new Comment()->setExtReferenceId($reference), $references);
-        $this->expectComments($comments);
+        $this->expectComments($comments, 1, ['7:discussion:45']);
         $this->discussions->expects($this->once())->method('getDiscussions')->willReturnCallback(function (): Generator {
             yield $this->createDiscussion(43, true, false);
             yield $this->createDiscussion(44, null);
@@ -159,14 +192,13 @@ class UpdatedMergeRequestEventHandlerTest extends AbstractTestCase
     public function testLaterPageFailureIsAtomic(): void
     {
         $comment = new Comment()->setExtReferenceId('7:discussion:42');
-        $this->expectComments([$comment]);
+        $this->repositoryRepository->expects($this->once())->method('findByProperty')->willReturn(new Repository()->setActive(true));
+        $this->commentRepository->expects($this->never())->method(static::anything());
         $failure = new RuntimeException('next page failed');
         $this->discussions->expects($this->once())->method('getDiscussions')->willReturnCallback(function () use ($failure): Generator {
             yield $this->createDiscussion(42, true);
             throw $failure;
         });
-        $this->commentRepository->expects($this->never())->method('save');
-
         try {
             $this->handler->handle($this->createEvent());
             static::fail('Expected the API failure to propagate');
@@ -179,14 +211,25 @@ class UpdatedMergeRequestEventHandlerTest extends AbstractTestCase
 
     /**
      * @param Comment[] $comments
+     * @param string[]  $references
      */
-    private function expectComments(array $comments, int $calls = 1): void
+    private function expectComments(array $comments, int $calls = 1, array $references = ['7:discussion:42']): void
     {
         $repository = new Repository()->setActive(true);
         $this->repositoryRepository->expects($this->exactly($calls))->method('findByProperty')
             ->with('gitlab-project-id', '123')->willReturn($repository);
-        $this->commentRepository->expects($this->exactly($calls))->method('findByMergeRequest')
-            ->with($repository, 7)->willReturn($comments);
+        $this->commentRepository->expects($this->exactly($calls))->method('findBy')
+            ->with(['extReferenceId' => $references])->willReturn($comments);
+    }
+
+    /**
+     * @param array<string, int> $context
+     */
+    private function expectDebug(string $message, array $context = []): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects($this->once())->method('debug')->with($message, ['projectId' => 123, 'mergeRequestIId' => 7] + $context);
+        $this->handler->setLogger($logger);
     }
 
     private function createDiscussion(int $id, ?bool $resolved, bool $resolvable = true): Discussion

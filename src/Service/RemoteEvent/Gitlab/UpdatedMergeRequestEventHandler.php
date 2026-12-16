@@ -11,13 +11,17 @@ use DR\Review\Repository\Review\CommentRepository;
 use DR\Review\Service\Api\Gitlab\Discussions;
 use DR\Review\Service\RemoteEvent\RemoteEventHandlerInterface;
 use DR\Utils\Assert;
+use Psr\Log\LoggerAwareInterface;
+use Psr\Log\LoggerAwareTrait;
 use Throwable;
 
 /**
  * @implements RemoteEventHandlerInterface<MergeRequestEvent>
  */
-class UpdatedMergeRequestEventHandler implements RemoteEventHandlerInterface
+class UpdatedMergeRequestEventHandler implements RemoteEventHandlerInterface, LoggerAwareInterface
 {
+    use LoggerAwareTrait;
+
     public function __construct(
         private readonly RepositoryRepository $repositoryRepository,
         private readonly CommentRepository $commentRepository,
@@ -40,18 +44,24 @@ class UpdatedMergeRequestEventHandler implements RemoteEventHandlerInterface
     public function handle(object $event): void
     {
         Assert::isInstanceOf($event, MergeRequestEvent::class);
+        $context    = ['projectId' => $event->project->id, 'mergeRequestIId' => $event->iid];
         $repository = $this->repositoryRepository->findByProperty('gitlab-project-id', (string)$event->project->id);
         if ($repository === null || $repository->isActive() === false) {
-            return;
-        }
+            $this->logger?->debug('UpdatedMergeRequestEventHandler: skipping unknown or inactive repository', $context);
 
-        $comments = $this->commentRepository->findByMergeRequest($repository, $event->iid);
-        if ($comments === []) {
             return;
         }
 
         // Consume every page before mutating entities: a failed fetch must leave local states unchanged.
         $states = $this->getResolutionStates($event->project->id, $event->iid);
+        if ($states === []) {
+            $this->logger?->debug('UpdatedMergeRequestEventHandler: no discussion resolution states found', $context);
+
+            return;
+        }
+
+        $comments     = $this->commentRepository->findBy(['extReferenceId' => array_keys($states)]);
+        $updatedCount = 0;
         foreach ($comments as $comment) {
             $state = $states[$comment->getExtReferenceId() ?? ''] ?? null;
             if ($state === null || $comment->getState() === $state) {
@@ -59,8 +69,9 @@ class UpdatedMergeRequestEventHandler implements RemoteEventHandlerInterface
             }
 
             $comment->setState($state)->setModifiedBy(CommentModificationEnum::Gitlab);
-            $this->commentRepository->save($comment, true);
+            ++$updatedCount;
         }
+        $this->logger?->debug('UpdatedMergeRequestEventHandler: comments updated', $context + ['updatedCount' => $updatedCount]);
     }
 
     /**
