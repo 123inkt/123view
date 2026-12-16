@@ -10,7 +10,7 @@ use DR\Review\Service\CodeReview\CodeReviewRevisionService;
 use DR\Review\Service\Git\Show\LockableGitShowService;
 use DR\Review\Service\Mcp\CodeReviewFileTool;
 use DR\Review\Tests\AbstractTestCase;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\MockObject\MockObject;
 use Symfony\Component\Process\Exception\ProcessFailedException;

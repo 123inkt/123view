@@ -9,7 +9,7 @@ use DR\Review\Service\Git\Show\LockableGitShowService;
 use DR\Utils\Arrays;
 use Mcp\Server\Capability\Attribute\McpTool;
 use Mcp\Server\Capability\Attribute\Schema;
-use Mcp\Exception\ToolCallException;
+use Mcp\Server\Exception\ToolCallException;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Process\Exception\ProcessFailedException;
