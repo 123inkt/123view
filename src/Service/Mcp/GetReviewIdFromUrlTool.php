@@ -10,8 +10,8 @@ use DR\Review\Exception\Review\ReviewNotFoundForUrlException;
 use DR\Review\Model\Mcp\CodeReviewResult;
 use DR\Review\Repository\Config\RepositoryRepository;
 use DR\Review\Repository\Mcp\CodeReviewRepository;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
 
 #[McpTool(
     'get_review_id_from_url',

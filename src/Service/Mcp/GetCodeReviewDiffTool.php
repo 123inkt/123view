@@ -8,8 +8,8 @@ use DR\Review\Entity\Git\Diff\DiffFile;
 use DR\Review\Exception\Review\CodeReviewNotFoundException;
 use DR\Review\Repository\Mcp\CodeReviewRepository;
 use DR\Review\Service\CodeReview\CodeReviewDiffService;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
 use Throwable;
 
 #[McpTool('get_code_review_diff', 'Get the diff for all the changes done in the review')]

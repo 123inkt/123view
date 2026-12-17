@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace DR\Review\Service\Mcp;
 
 use DR\Review\Service\User\UserEntityProvider;
-use Mcp\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\McpTool;
 
 #[McpTool('get_current_user', 'Returns the id, name and email of the currently authenticated user.')]
 class CurrentUserTool

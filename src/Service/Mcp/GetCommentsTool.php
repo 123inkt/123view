@@ -7,8 +7,8 @@ namespace DR\Review\Service\Mcp;
 use DR\Review\Entity\Review\Comment;
 use DR\Review\Exception\Review\CodeReviewNotFoundException;
 use DR\Review\Repository\Mcp\CodeReviewRepository;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
 
 #[McpTool('get_code_review_comments', 'Get all comments on the given review')]
 readonly class GetCommentsTool

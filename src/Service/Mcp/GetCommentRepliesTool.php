@@ -6,8 +6,8 @@ namespace DR\Review\Service\Mcp;
 use DR\Review\Entity\Review\CommentReply;
 use DR\Review\Exception\Review\CommentNotFoundException;
 use DR\Review\Repository\Review\CommentRepository;
-use Mcp\Capability\Attribute\McpTool;
-use Mcp\Capability\Attribute\Schema;
+use Mcp\Server\Capability\Attribute\McpTool;
+use Mcp\Server\Capability\Attribute\Schema;
 use Throwable;
 
 #[McpTool('get_comment_replies', 'Returns all the replies to a specific comment')]

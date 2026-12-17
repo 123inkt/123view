@@ -63,8 +63,6 @@ class OpenApiFactory implements OpenApiFactoryInterface
     private function setParameterDescription(Parameter $parameter, mixed $value): void
     {
         $reflectionProperty = new ReflectionClass($parameter)->getProperty('description');
-        /** @noinspection PhpExpressionResultUnusedInspection */
-        $reflectionProperty->setAccessible(true);
         $reflectionProperty->setValue($parameter, $value);
     }
 }

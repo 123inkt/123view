@@ -7,7 +7,7 @@ use DOMDocument;
 use DR\Review\Tests\AbstractTestCase;
 use DR\Review\Twig\InlineCss\CssToInlineStyles;
 use PHPUnit\Framework\Attributes\CoversClass;
-use Yep\Reflection\ReflectionClass;
+use ReflectionMethod;
 
 #[CoversClass(CssToInlineStyles::class)]
 class CssToInlineStylesTest extends AbstractTestCase
@@ -16,10 +16,10 @@ class CssToInlineStylesTest extends AbstractTestCase
     {
         $html = '<html><body></body></html>';
 
-        $reflection = ReflectionClass::from(new CssToInlineStyles());
-        /** @var DOMDocument $document */
-        $document = $reflection->invokeMethod('createDomDocumentFromHtml', [$html]);
+        $method   = new ReflectionMethod(CssToInlineStyles::class, 'createDomDocumentFromHtml');
+        $document = $method->invoke(new CssToInlineStyles(), $html);
 
+        static::assertInstanceOf(DOMDocument::class, $document);
         static::assertFalse($document->formatOutput);
         static::assertTrue($document->preserveWhiteSpace);
     }

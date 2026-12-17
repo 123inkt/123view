@@ -13,6 +13,12 @@ parameters:
 			path: src/ApiPlatform/OpenApi/OpenApiParameterIterator.php
 
 		-
+			message: '#^Parameter \#1 \$comments of method DR\\Review\\ApiPlatform\\Provider\\CommentCollectionProvider\:\:mapComments\(\) expects iterable\<DR\\Review\\Entity\\Review\\Comment\>, \(DR\\Review\\Entity\\Review\\Comment&iterable\)\|iterable\<DR\\Review\\Entity\\Review\\Comment\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/ApiPlatform/Provider/CommentCollectionProvider.php
+
+		-
 			message: '#^Default value of the parameter \#2 \$uriVariables \(array\{\}\) of method DR\\Review\\ApiPlatform\\Provider\\CommentProvider\:\:provide\(\) is incompatible with type array\{id\: numeric\-string\}\.$#'
 			identifier: parameter.defaultValue
 			count: 1
@@ -23,6 +29,12 @@ parameters:
 			identifier: method.childParameterType
 			count: 1
 			path: src/ApiPlatform/Provider/CommentProvider.php
+
+		-
+			message: '#^Parameter \#1 \$replies of method DR\\Review\\ApiPlatform\\Provider\\CommentReplyCollectionProvider\:\:mapReplies\(\) expects iterable\<DR\\Review\\Entity\\Review\\CommentReply\>, \(DR\\Review\\Entity\\Review\\CommentReply&iterable\)\|iterable\<DR\\Review\\Entity\\Review\\CommentReply\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: src/ApiPlatform/Provider/CommentReplyCollectionProvider.php
 
 		-
 			message: '#^Default value of the parameter \#3 \$uriVariables \(array\{\}\) of method DR\\Review\\ApiPlatform\\StateProcessor\\CreateCommentProcessor\:\:process\(\) is incompatible with type array\{reviewId\: numeric\-string\}\.$#'
@@ -217,7 +229,7 @@ parameters:
 			path: src/QueryParser/InvalidQueryException.php
 
 		-
-			message: '#^Parameter \#2 \$array of function implode expects array\<string\>, list\<mixed\> given\.$#'
+			message: '#^Parameter \#2 \$array of function implode expects array\<string\>, list given\.$#'
 			identifier: argument.type
 			count: 1
 			path: src/QueryParser/ParserFactory.php
