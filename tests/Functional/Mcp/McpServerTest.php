@@ -4,28 +4,17 @@ declare(strict_types=1);
 
 namespace DR\Review\Tests\Functional\Mcp;
 
-use DR\Review\Tests\AbstractFunctionalTestCase;
 use DR\Review\Tests\DataFixtures\Test\UserAccessTokenFixtures;
-use Mcp\Server\Session\Session;
-use Mcp\Server\Session\SessionStoreInterface;
 use Nette\Utils\Json;
 use PHPUnit\Framework\Attributes\CoversNothing;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Symfony\Component\Uid\Uuid;
 use Throwable;
 
 #[CoversNothing]
-class McpServerTest extends AbstractFunctionalTestCase
+class McpServerTest extends AbstractMcpTestCase
 {
-    private const PROTOCOL_VERSION = '2024-11-05';
-    private const SERVER_HEADERS   = [
-        'CONTENT_TYPE'      => 'application/json',
-        'HTTP_ACCEPT'       => 'application/json, text/event-stream',
-        'HTTP_AUTHORIZATION' => 'Bearer ' . UserAccessTokenFixtures::TOKEN_VALUE,
-    ];
-
     /**
      * @throws Throwable
      */
@@ -58,30 +47,13 @@ class McpServerTest extends AbstractFunctionalTestCase
      */
     public function testInitialize(): void
     {
-        $this->client->request(
-            Request::METHOD_POST,
-            '/_mcp',
-            server : self::SERVER_HEADERS,
-            content: Json::encode([
-                'jsonrpc' => '2.0',
-                'id'      => 1,
-                'method'  => 'initialize',
-                'params'  => [
-                    'protocolVersion' => self::PROTOCOL_VERSION,
-                    'capabilities'    => (object)[],
-                    'clientInfo'      => ['name' => 'test-client', 'version' => '1.0'],
-                ],
-            ]),
-        );
-
-        static::assertResponseIsSuccessful();
+        $this->initializeMcp();
 
         $data = $this->getResponseArray();
         static::assertSame('2.0', $data['jsonrpc']);
         static::assertArrayHasKey('result', $data);
         static::assertIsArray($data['result']);
         static::assertIsString($data['result']['protocolVersion']);
-        static::assertNotEmpty($this->client->getResponse()->headers->get('Mcp-Session-Id'));
     }
 
     /**
@@ -196,22 +168,5 @@ class McpServerTest extends AbstractFunctionalTestCase
     protected function getFixtures(): array
     {
         return [UserAccessTokenFixtures::class];
-    }
-
-    /**
-     * Create an initialized MCP session directly via the session store service,
-     * bypassing the HTTP handshake entirely.
-     */
-    private function createMcpSession(): string
-    {
-        $store   = static::getService(SessionStoreInterface::class, 'mcp.server.default.session.store');
-
-        $session = new Session($store, Uuid::v4());
-        $session->set('initialized', true);
-        $session->set('client_info', ['name' => 'test-client', 'version' => '1.0']);
-        $session->set('client_capabilities', []);
-        $session->save();
-
-        return $session->getId()->toRfc4122();
     }
 }

@@ -125,8 +125,7 @@
         "symfony/phpunit-bridge": "^8.1",
         "symfony/stopwatch": "^8.1",
         "symfony/var-dumper": "^8.1",
-        "symfony/web-profiler-bundle": "^8.1",
-        "yep/reflection": "^2.1"
+        "symfony/web-profiler-bundle": "^8.1"
     },
     "replace": {
         "symfony/polyfill-mbstring": "*",

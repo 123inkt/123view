@@ -12,14 +12,14 @@ class ProcessOutputIteratorTest extends AbstractTestCase
 {
     public function testGetIterator(): void
     {
-        $handle = popen(PHP_BINARY . ' -v', 'r');
+        $handle = $this->openProcess();
         static::assertIsResource($handle);
 
         $iterator = new ProcessOutputIterator($handle);
         $output   = iterator_to_array($iterator);
         unset($iterator);
 
-        static::assertCount(4, $output);
+        static::assertSame(["first\n", 'second'], $output);
 
         // test if resource is closed
         static::assertSame('resource (closed)', get_debug_type($handle));
@@ -27,7 +27,7 @@ class ProcessOutputIteratorTest extends AbstractTestCase
 
     public function testGetIteratorWithEarlyTerminations(): void
     {
-        $handle = popen(PHP_BINARY . ' -v', 'r');
+        $handle = $this->openProcess();
         static::assertIsResource($handle);
 
         $iterator = new ProcessOutputIterator($handle);
@@ -38,9 +38,17 @@ class ProcessOutputIteratorTest extends AbstractTestCase
         }
         unset($iterator);
 
-        static::assertIsString($firstLine);
+        static::assertSame("first\n", $firstLine);
 
         // test if resource is closed
         static::assertSame('resource (closed)', get_debug_type($handle));
+    }
+
+    /**
+     * @return resource|false
+     */
+    private function openProcess()
+    {
+        return popen(escapeshellarg(PHP_BINARY) . ' -n -r "echo \'first\', chr(10), \'second\';"', 'r');
     }
 }

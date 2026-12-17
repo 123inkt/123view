@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5183184f646857e395b10d5d63d1e41e",
+    "content-hash": "31bfccd91a98056da759e943d24a6bda",
     "packages": [
         {
             "name": "api-platform/doctrine-common",
@@ -17857,55 +17857,6 @@
                 }
             ],
             "time": "2026-12-16T07:51:08+00:00"
-        },
-        {
-            "name": "yep/reflection",
-            "version": "v2.1.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/YepFoundation/reflection.git",
-                "reference": "6e474f9a279c469815cf675599ec862d61a4a25e"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/YepFoundation/reflection/zipball/6e474f9a279c469815cf675599ec862d61a4a25e",
-                "reference": "6e474f9a279c469815cf675599ec862d61a4a25e",
-                "shasum": ""
-            },
-            "require": {
-                "php": ">=7"
-            },
-            "require-dev": {
-                "phpunit/phpunit": "4.*"
-            },
-            "type": "library",
-            "autoload": {
-                "classmap": [
-                    "src/"
-                ]
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "BSD-3-Clause",
-                "GPL-2.0",
-                "GPL-3.0"
-            ],
-            "authors": [
-                {
-                    "name": "Martin Zeman (Zemistr)",
-                    "homepage": "http://zemistr.eu"
-                }
-            ],
-            "description": "PHP class reflection enhancements",
-            "homepage": "https://github.com/YepFoundation/reflection",
-            "keywords": [
-                "reflection"
-            ],
-            "support": {
-                "issues": "https://github.com/YepFoundation/reflection/issues",
-                "source": "https://github.com/YepFoundation/reflection/tree/v2"
-            },
-            "time": "2017-10-27T22:11:45+00:00"
         }
     ],
     "aliases": [],
