@@ -25,6 +25,16 @@ class ProcessOutputIteratorTest extends AbstractTestCase
         static::assertSame('resource (closed)', get_debug_type($handle));
     }
 
+    public function testEmptyProcessOutput(): void
+    {
+        $handle = popen(escapeshellarg(PHP_BINARY) . ' -n -r "exit(0);"', 'r');
+        static::assertIsResource($handle);
+
+        $iterator = new ProcessOutputIterator($handle);
+        static::assertSame([], iterator_to_array($iterator));
+        static::assertSame('resource (closed)', get_debug_type($handle));
+    }
+
     public function testGetIteratorWithEarlyTerminations(): void
     {
         $handle = $this->openProcess();
