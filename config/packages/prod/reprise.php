@@ -3,4 +3,4 @@ declare(strict_types=1);
 
 use Symfony\Component\DependencyInjection\Loader\Configurator\App;
 
-return App::config(['webpack_encore' => ['cache' => true]]);
+return App::config(['reprise' => ['cache' => true]]);

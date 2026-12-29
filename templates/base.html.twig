@@ -8,7 +8,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
 
     {#- application stylesheets -#}
-    {{- encore_entry_link_tags('app') -}}
+    {{- reprise_entry_link_tags('app') -}}
 
     {#- light/dark mode stylesheets -#}
     {%- if app.user and app.user.setting.colorTheme == 'dark' -%}
@@ -16,7 +16,8 @@
     {%- elseif app.user and app.user.setting.colorTheme == 'light' -%}
         {%- include 'base.head.light.html.twig' -%}
     {%- else -%}
-        {%- for js in encore_entry_js_files('bs.theme') -%}
+        {# Resolve the system theme before first paint. Keep this entry free of module imports. #}
+        {%- for js in reprise_entry_js_files('bs.theme') -%}
         <script src="{{ js }}"></script>
         {%- endfor -%}
         <meta name="color-scheme" content="light dark">
@@ -24,9 +25,8 @@
         {%- include 'base.head.light.html.twig' with {media: '(prefers-color-scheme: no-preference), (prefers-color-scheme: light)'} -%}
     {%- endif -%}
 
-    {%- for js in encore_entry_js_files('app') -%}
-        <script src="{{ js }}" defer></script>
-    {%- endfor -%}
+    {{- reprise_entry_script_tags('app') -}}
+</head>
 <body>
 
 {% include 'header/header.html.twig' %}
