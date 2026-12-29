@@ -23,22 +23,16 @@
             "groupSlug": "stimulus",
             "matchPackagePrefixes": [
                 "@hotwired/stimulus",
-                "@symfony/stimulus-bridge",
                 "stimulus"
             ]
         },
         {
-            "groupName": "webpack packages",
-            "groupSlug": "webpack",
+            "groupName": "vite packages",
+            "groupSlug": "vite",
             "matchPackagePrefixes": [
-                "@babel",
-                "@symfony/webpack-encore",
-                "core-js",
-                "regenerator-runtime",
-                "ts-loader",
-                "ts-node",
+                "@symfony/reprise",
                 "typescript",
-                "webpack"
+                "vite"
             ]
         }
     ]

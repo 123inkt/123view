@@ -20,7 +20,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 **Frontend (TypeScript/Stimulus):**
 - **Assets**: TypeScript controllers in `assets/ts/controllers/`
 - **Styling**: SCSS files in `assets/styles/` with theme support (dark/light)
-- **Build System**: Webpack Encore configuration in `webpack.config.js`
+- **Build System**: Symfony Reprise and Vite write assets to `public/build/`. Run `npm ci` before building.
 
 ## Development Commands
 
@@ -28,7 +28,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 npm run dev         # Development build
 npm run watch       # Watch mode for development
-npm run build       # Production build
+npm run build       # Type check and production build
 npm run stylelint   # Lint SCSS files
 npm run eslint      # Lint TypeScript files
 ```
@@ -91,7 +91,7 @@ See [`docs/agents/mock-expectations.md`](docs/agents/mock-expectations.md) for P
 
 ## Configuration Files
 
-- `webpack.config.js` - Frontend build configuration
+- `vite.config.mjs` - Frontend entries and Stimulus discovery
 - `tsconfig.json` - TypeScript compiler settings
 - `composer.json` - PHP dependencies and scripts
 - `phpstan.neon` - Static analysis configuration

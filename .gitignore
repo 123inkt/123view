@@ -31,11 +31,11 @@
 /.phpunit.cache
 .phpunit.result.cache
 ###< phpunit/phpunit ###
-
-###> symfony/webpack-encore-bundle ###
-/node_modules/
-/public/build/
+.hermes/
 npm-debug.log
 yarn-error.log
-###< symfony/webpack-encore-bundle ###
-.hermes/
+
+###> symfony/reprise ###
+/node_modules/
+/public/build/
+###< symfony/reprise ###
