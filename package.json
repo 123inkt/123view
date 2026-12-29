@@ -1,28 +1,28 @@
 {
     "dependencies": {
-        "axios": "^1.20.0",
-        "bootstrap": "^5.3.8",
-        "bootstrap-icons": "^1.13.1",
-        "highlight.js": "^11.12.0",
-        "stimulus-use": "^0.53.0"
+        "axios": "^1.23.0",
+        "bootstrap": "^5.3.9",
+        "bootstrap-icons": "^1.13.2",
+        "highlight.js": "^11.13.0",
+        "stimulus-use": "^0.53.1"
     },
     "devDependencies": {
-        "@babel/core": "^8.0.1",
-        "@babel/preset-env": "^8.0.2",
+        "@babel/core": "^8.1.9",
+        "@babel/preset-env": "^8.1.5",
         "@hotwired/stimulus": "^3.2.2",
-        "@symfony/stimulus-bridge": "^4.0.1",
-        "@symfony/webpack-encore": "^7.2.0",
+        "@symfony/stimulus-bridge": "^4.0.3",
+        "@symfony/webpack-encore": "^7.2.1",
         "eslint-config-love": "^158.0.0",
-        "sass": "^1.103.1",
-        "sass-loader": "^17.0.1",
-        "stylelint": "^18.0.0",
+        "sass": "^1.109.0",
+        "sass-loader": "^17.2.0",
+        "stylelint": "^18.3.0",
         "stylelint-config-standard-scss": "^18.0.0",
-        "stylelint-scss": "^7.2.0",
+        "stylelint-scss": "^7.6.1",
         "ts-loader": "^9.6.2",
         "ts-node": "^10.9.2",
         "typescript": "^6.0.3",
-        "webpack": "^5.110.3",
-        "webpack-cli": "^7.2.3"
+        "webpack": "^5.114.5",
+        "webpack-cli": "^7.3.4"
     },
     "overrides": {
         "minimatch": "^11.0.1"
