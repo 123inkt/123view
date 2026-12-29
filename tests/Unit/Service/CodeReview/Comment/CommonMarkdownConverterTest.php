@@ -37,7 +37,7 @@ class CommonMarkdownConverterTest extends AbstractTestCase
         static::assertInstanceOf(CodeBlockRenderer::class, $renderers[0]);
     }
 
-    public function testSignedNumbersStayPlainTextWhileNamedEmojiStillRender(): void
+    public function testSignedNumbersStayPlainText(): void
     {
         static::assertSame(
             "<p>-1 +1 👎 👍</p>\n",
