@@ -44,8 +44,18 @@
     grid-template-rows: auto auto 1fr;
 }
 
+// allow the header to be narrower than its content, otherwise a long title stretches the grid column beyond the viewport
+.review-grid-layout .review-grid-header {
+    min-width: 0;
+}
+
 .review-grid-layout .review-grid-header .review-heading {
     height: 37px;
+
+    // only the title gives way when space runs out, the buttons around it keep their size
+    > :not(h3) {
+        flex-shrink: 0;
+    }
 }
 
 .review--description {
